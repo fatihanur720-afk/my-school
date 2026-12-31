@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart School ERP | NFC + WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>tailwind.config = { darkMode: 'class' }</script>
+  <style>@media print { aside, header, .no-print { display: none !important; } }</style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col md:flex-row font-sans">
+
+  <!-- SIDEBAR -->
+  <aside class="w-full md:w-60 bg-[#0f172a] text-slate-300 flex flex-col shrink-0 shadow-xl">
+    <div class="p-4 border-b border-slate-800 flex items-center gap-2 text-white font-bold">
+      <span class="bg-emerald-500 text-slate-900 w-7 h-7 rounded flex items-center justify-center font-black">S</span>
+      <span id="navSchoolName" class="truncate">Demo School</span>
+    </div>
+    <nav class="flex-1 p-3 space-y-1 text-sm overflow-y-auto">
+      <button onclick="showTab('dashboard')" id="nav-dashboard" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg bg-slate-800 text-white font-semibold" data-t="nav_dash">📊 ড্যাশবোর্ড</button>
+      <button onclick="showTab('scanner')" id="nav-scanner" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_nfc">💳 NFC গেট স্ক্যানার</button>
+      <button onclick="showTab('history')" id="nav-history" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_hist">📅 হাজিরার ইতিহাস</button>
+      <button onclick="showTab('students')" id="nav-students" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_students">🎓 স্টুডেন্ট ও ID কার্ড</button>
+      <button onclick="showTab('fees')" id="nav-fees" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_fees">💰 ফি ও বকেয়া</button>
+      <button onclick="showTab('exams')" id="nav-exams" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_exams">📝 পরীক্ষা ও মার্কশিট</button>
+      <button onclick="showTab('teachers')" id="nav-teachers" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_teachers">👨‍🏫 শিক্ষকবৃন্দ</button>
+      <button onclick="showTab('notices')" id="nav-notices" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_notices">📢 নোটিশ (WhatsApp)</button>
+      <button onclick="showTab('settings')" id="nav-settings" class="nav-btn admin-only w-full text-left px-3 py-2 rounded-lg hover:bg-slate-800" data-t="nav_settings">⚙️ সেটিংস</button>
+    </nav>
+    <div class="p-3 border-t border-slate-800 space-y-2">
+      <button onclick="toggleGateLock()" id="lockBtn" class="w-full py-2 bg-amber-600/20 text-amber-300 rounded-lg text-xs font-bold">🔒 Gate Lock (1234)</button>
+      <button onclick="document.documentElement.classList.toggle('dark')" class="w-full py-2 bg-slate-800 rounded-lg text-xs font-bold" data-t="dark_btn">🌙 ডার্ক মোড</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <header class="h-14 bg-white dark:bg-slate-900 border-b dark:border-slate-800 px-5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <h2 id="pageTitle" class="font-bold text-base">DASHBOARD</h2>
+        <span id="liveClock" class="hidden sm:inline text-xs bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded font-mono"></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSearch()" class="admin-only px-3 py-1.5 bg-slate-100 dark:bg-slate-800 border dark:border-slate-700 rounded-lg text-xs">🔍 Ctrl+K</button>
+        <button onclick="toggleLang()" id="langBtn" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🌐 English</button>
+      </div>
+    </header>
+
+    <main class="p-4 md:p-5 flex-1 overflow-y-auto space-y-5">
+
+      <!-- 1. DASHBOARD -->
+      <section id="tab-dashboard" class="space-y-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-white">
+          <div class="bg-blue-700 p-4 rounded-xl shadow"><p class="text-xs opacity-80" data-t="total_st">মোট শিক্ষার্থী</p><p id="dTotal" class="text-3xl font-black">0</p></div>
+          <div class="bg-emerald-600 p-4 rounded-xl shadow"><p class="text-xs opacity-80" data-t="present_st">উপস্থিত / দেরি</p><p id="dPresent" class="text-3xl font-black">0</p></div>
+          <div class="bg-rose-600 p-4 rounded-xl shadow"><p class="text-xs opacity-80" data-t="absent_st">অনুপস্থিত</p><p id="dAbsent" class="text-3xl font-black">0</p></div>
+          <div class="bg-purple-700 p-4 rounded-xl shadow"><p class="text-xs opacity-80" data-t="total_fee">মোট ফি সংগ্রহ</p><p id="dFees" class="text-3xl font-black">৳0</p></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800">
+            <h3 class="font-bold text-xs mb-2" data-t="chart_att">উপস্থিতি গ্রাফ</h3>
+            <div class="h-44 flex justify-center"><canvas id="attChart"></canvas></div>
+          </div>
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800">
+            <h3 class="font-bold text-xs mb-2" data-t="chart_class">শ্রেণিভিত্তিক শিক্ষার্থী</h3>
+            <div class="h-44"><canvas id="classChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800 overflow-x-auto">
+            <h3 class="font-bold text-sm mb-3" data-t="today_log">আজকের হাজিরা (স্যাররা পরিবর্তন করতে পারবেন)</h3>
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 dark:bg-slate-800"><tr><th class="p-2">নাম</th><th class="p-2">IN / OUT</th><th class="p-2">অবস্থা</th><th class="p-2">স্যারের অনুমতি</th></tr></thead>
+              <tbody id="dashTable"></tbody>
+            </table>
+          </div>
+          <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800 flex flex-col">
+            <h3 class="font-bold text-sm text-rose-600 mb-2" data-t="missing_list">অনুপস্থিত / আসেনি</h3>
+            <div id="absentList" class="flex-1 space-y-2 max-h-52 overflow-y-auto text-xs mb-3"></div>
+            <button onclick="sendAbsentAlerts()" class="w-full bg-rose-600 text-white py-2 rounded-lg text-xs font-bold" data-t="absent_btn">🚫 অনুপস্থিত সবাইকে WhatsApp পাঠান</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. NFC SCANNER -->
+      <section id="tab-scanner" class="hidden max-w-xl mx-auto mt-4">
+        <div id="kioskBox" class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-xl border dark:border-slate-800 space-y-4">
+          <div class="flex justify-between items-center">
+            <h2 class="text-xl font-black" data-t="nfc_title">স্মার্ট NFC গেট স্ক্যানার</h2>
+            <button onclick="toggleFullScreen()" class="text-xs bg-slate-200 dark:bg-slate-800 px-3 py-1 rounded font-bold">⛶ Fullscreen</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="setScanMode('IN')" id="modeIN" class="py-2.5 rounded-lg font-bold bg-emerald-600 text-white text-sm" data-t="mode_in">☀️ প্রবেশ (IN)</button>
+            <button onclick="setScanMode('OUT')" id="modeOUT" class="py-2.5 rounded-lg font-bold bg-slate-200 dark:bg-slate-800 text-sm" data-t="mode_out">🏠 ছুটি (OUT)</button>
+          </div>
+          <div class="flex gap-2">
+            <input id="nfcInput" type="text" placeholder="কার্ড ট্যাপ করুন বা লিখুন CARD101..." class="flex-1 border-2 border-blue-500 p-3 rounded-xl font-mono dark:bg-slate-800 focus:outline-none">
+            <button onclick="scanCard(nfcInput.value)" class="bg-blue-600 text-white px-5 rounded-xl font-bold" data-t="btn_mark">স্ক্যান</button>
+          </div>
+          <div class="flex gap-2 items-center">
+            <button onclick="startPhoneNFC()" class="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl text-sm" data-t="phone_nfc">📱 Android ফোন NFC স্ক্যান</button>
+            <label class="text-xs font-bold bg-slate-100 dark:bg-slate-800 p-3 rounded-xl"><input type="checkbox" id="voiceEnabled" checked> 🗣️ Voice</label>
+          </div>
+          <div id="scanMsg" class="p-4 rounded-xl text-center font-bold hidden"></div>
+        </div>
+      </section>
+
+      <!-- 3. HISTORY -->
+      <section id="tab-history" class="hidden space-y-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow flex justify-between items-center">
+          <input type="date" id="histDate" onchange="renderHistory()" class="border p-2 rounded-lg dark:bg-slate-800 text-sm">
+          <button onclick="exportHistoryCSV()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-bold">⬇ Download CSV</button>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow overflow-x-auto">
+          <table class="w-full text-left text-sm"><thead class="bg-[#0f172a] text-white text-xs"><tr><th class="p-2">নাম</th><th class="p-2">শ্রেণি</th><th class="p-2">IN</th><th class="p-2">OUT</th><th class="p-2">অবস্থা</th></tr></thead><tbody id="histTable"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 4. STUDENTS -->
+      <section id="tab-students" class="hidden space-y-4">
+        <div class="flex flex-wrap justify-between gap-2">
+          <div class="flex gap-2">
+            <button onclick="exportCSV()" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-bold">⬇ CSV</button>
+            <button onclick="window.print()" class="bg-blue-600 text-white px-3 py-1.5 rounded text-xs font-bold">🖨 Print</button>
+          </div>
+          <div class="flex gap-2">
+            <select id="classFilter" onchange="renderStudents()" class="border px-2 py-1 rounded text-sm dark:bg-slate-800"><option value="ALL">All Classes</option></select>
+            <input id="stSearch" oninput="renderStudents()" placeholder="Search..." class="border px-2 py-1 rounded text-sm dark:bg-slate-800">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <form onsubmit="addStudent(event)" class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2 no-print">
+            <h3 class="font-bold text-sm" data-t="add_st_title">নতুন স্টুডেন্ট যোগ</h3>
+            <input required id="sAdm" placeholder="ADM # (2026-002)" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+            <input required id="sName" placeholder="স্টুডেন্টের নাম" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+            <div class="flex gap-2"><input required id="sClass" placeholder="Class 1 A" class="w-1/2 border p-2 rounded dark:bg-slate-800 text-sm"><input required id="sRoll" type="number" placeholder="Roll" class="w-1/2 border p-2 rounded dark:bg-slate-800 text-sm"></div>
+            <div class="flex gap-2"><select id="sHouse" class="w-1/2 border p-2 rounded dark:bg-slate-800 text-sm"><option>RED</option><option>BLUE</option><option>GREEN</option></select><input id="sBlood" placeholder="Blood (O+)" class="w-1/2 border p-2 rounded dark:bg-slate-800 text-sm"></div>
+            <input required id="sNfc" placeholder="NFC UID (CARD102)" class="w-full border p-2 rounded bg-yellow-50 dark:bg-slate-800 text-sm font-mono">
+            <input required id="sPName" placeholder="অভিভাবকের নাম" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+            <input required id="sPhone" placeholder="WhatsApp (017...)" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+            <input type="file" accept="image/*" onchange="processPhoto(this)" class="w-full text-xs">
+            <button class="w-full py-2 bg-blue-700 text-white font-bold rounded-lg text-sm" data-t="btn_save">সেভ করুন</button>
+          </form>
+          <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow overflow-x-auto">
+            <table class="w-full text-left text-xs"><thead class="bg-[#0f172a] text-white"><tr><th class="p-2">ADM</th><th class="p-2">নাম</th><th class="p-2">শ্রেণি</th><th class="p-2">NFC</th><th class="p-2">WhatsApp</th><th class="p-2 no-print">Actions</th></tr></thead><tbody id="stTable"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. FEES -->
+      <section id="tab-fees" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <form onsubmit="addFee(event)" class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-3 no-print">
+            <h3 class="font-bold text-sm" data-t="fee_title">ফি সংগ্রহ (অটো WhatsApp)</h3>
+            <select required id="fStudent" class="w-full border p-2 rounded dark:bg-slate-800 text-sm"></select>
+            <select id="fType" class="w-full border p-2 rounded dark:bg-slate-800 text-sm"><option>Monthly Fee</option><option>Admission Fee</option><option>Exam Fee</option></select>
+            <input required id="fAmount" type="number" placeholder="টাকা (৳)" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+            <button class="w-full py-2 bg-emerald-600 text-white font-bold rounded-lg text-sm" data-t="btn_pay">জমা নিন ও WhatsApp পাঠান</button>
+          </form>
+          <div class="md:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow overflow-x-auto">
+            <table class="w-full text-left text-xs"><thead class="bg-slate-100 dark:bg-slate-800"><tr><th class="p-2">Receipt</th><th class="p-2">Student</th><th class="p-2">Type</th><th class="p-2">Amount</th><th class="p-2 no-print">Print</th></tr></thead><tbody id="feeTable"></tbody></table>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow">
+          <h3 class="font-bold text-sm text-rose-600 mb-2">⚠️ এই মাসে এখনো ফি জমা দেয়নি (Due List):</h3>
+          <div id="dueStudents" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- 6. EXAMS -->
+      <section id="tab-exams" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onsubmit="addExam(event)" class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2.5 no-print">
+          <h3 class="font-bold text-sm" data-t="exam_title">নম্বর এন্ট্রি</h3>
+          <select required id="eStudent" class="w-full border p-2 rounded dark:bg-slate-800 text-sm"></select>
+          <input required id="eName" value="Half Yearly Exam" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <input required id="eSub" placeholder="বিষয় (Math)" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <input required id="eMarks" type="number" max="100" min="0" placeholder="নম্বর (0-100)" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <label class="flex items-center gap-2 text-xs"><input type="checkbox" id="eSendWa" checked> WhatsApp-এ রেজাল্ট পাঠান</label>
+          <button class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg text-sm" data-t="btn_save">সেভ করুন</button>
+        </form>
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow overflow-x-auto">
+          <table class="w-full text-left text-xs"><thead class="bg-slate-100 dark:bg-slate-800"><tr><th class="p-2">নাম</th><th class="p-2">পরীক্ষা</th><th class="p-2">বিষয়</th><th class="p-2">নম্বর</th><th class="p-2">গ্রেড</th></tr></thead><tbody id="examTable"></tbody></table>
+        </div>
+      </section>
+
+      <!-- 7. TEACHERS -->
+      <section id="tab-teachers" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onsubmit="addTeacher(event)" class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2.5">
+          <h3 class="font-bold text-sm">শিক্ষক যোগ</h3>
+          <input required id="tName" placeholder="শিক্ষকের নাম" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <input required id="tSub" placeholder="বিষয়" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <input required id="tPhone" placeholder="মোবাইল" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <button class="w-full py-2 bg-blue-700 text-white font-bold rounded-lg text-sm">সেভ করুন</button>
+        </form>
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2 text-sm" id="teacherList"></div>
+      </section>
+
+      <!-- 8. NOTICES -->
+      <section id="tab-notices" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+        <form onsubmit="addNotice(event)" class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2.5">
+          <h3 class="font-bold text-sm">নোটিশ প্রকাশ</h3>
+          <input required id="nTitle" placeholder="শিরোনাম" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+          <textarea required id="nBody" rows="3" placeholder="বিস্তারিত..." class="w-full border p-2 rounded dark:bg-slate-800 text-sm"></textarea>
+          <label class="flex items-center gap-2 text-xs font-bold text-emerald-600"><input type="checkbox" id="nBroadcast" checked> সব অভিভাবককে WhatsApp পাঠান</label>
+          <button class="w-full py-2 bg-emerald-600 text-white font-bold rounded-lg text-sm">প্রকাশ করুন</button>
+        </form>
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow space-y-2" id="noticeList"></div>
+      </section>
+
+      <!-- 9. SETTINGS -->
+      <section id="tab-settings" class="hidden max-w-md bg-white dark:bg-slate-900 p-5 rounded-xl shadow space-y-3">
+        <h3 class="font-bold">⚙️ স্কুল সেটিংস</h3>
+        <input id="setSchool" placeholder="স্কুলের নাম" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+        <input id="setLate" type="time" class="w-full border p-2 rounded dark:bg-slate-800 text-sm">
+        <button onclick="saveSettings()" class="w-full py-2 bg-blue-700 text-white font-bold rounded-lg text-sm">সেভ করুন</button>
+      </section>
+    </main>
+  </div>
+
+  <!-- PRINT / PROFILE MODAL -->
+  <div id="printModal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50" onclick="this.classList.add('hidden')">
+    <div class="bg-white text-slate-900 p-5 rounded-2xl w-full max-w-sm text-center border-t-8 border-[#0f172a] shadow-2xl" onclick="event.stopPropagation()">
+      <div id="printContent"></div>
+      <div class="mt-4 flex justify-center gap-2 no-print">
+        <button onclick="window.print()" class="bg-blue-700 text-white px-4 py-1.5 rounded text-xs font-bold">🖨 Print</button>
+        <button onclick="printModal.classList.add('hidden')" class="bg-slate-300 px-4 py-1.5 rounded text-xs font-bold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEARCH MODAL -->
+  <div id="searchModal" class="hidden fixed inset-0 bg-black/60 flex items-start justify-center pt-20 p-4 z-50" onclick="this.classList.add('hidden')">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-xl p-4" onclick="event.stopPropagation()">
+      <input id="globalQ" oninput="runGlobalSearch()" placeholder="নাম, ADM বা NFC লিখুন..." class="w-full p-2.5 border rounded-lg dark:bg-slate-800 text-sm">
+      <div id="globalRes" class="mt-2 space-y-1 text-sm"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold z-50"></div>
+
+  <script>
+    let DB = {}, scanMode = 'IN', lang = localStorage.getItem('lang') || 'bn', gateLocked = false, tempPhoto = '';
+    let attChartObj = null, classChartObj = null;
+
+    const DICT = {
+      bn: { nav_dash: '📊 ড্যাশবোর্ড', nav_nfc: '💳 NFC গেট স্ক্যানার', nav_hist: '📅 হাজিরার ইতিহাস', nav_students: '🎓 স্টুডেন্ট ও ID কার্ড', nav_fees: '💰 ফি ও বকেয়া', nav_exams: '📝 পরীক্ষা ও মার্কশিট', nav_teachers: '👨‍🏫 শিক্ষকবৃন্দ', nav_notices: '📢 নোটিশ (WhatsApp)', nav_settings: '⚙️ সেটিংস', dark_btn: '🌙 ডার্ক মোড', total_st: 'মোট শিক্ষার্থী', present_st: 'উপস্থিত / দেরি', absent_st: 'অনুপস্থিত', total_fee: 'মোট ফি সংগ্রহ', chart_att: 'উপস্থিতি গ্রাফ', chart_class: 'শ্রেণিভিত্তিক শিক্ষার্থী', today_log: 'আজকের হাজিরা (স্যাররা পরিবর্তন করতে পারবেন)', missing_list: 'অনুপস্থিত / আসেনি', absent_btn: '🚫 অনুপস্থিত সবাইকে WhatsApp পাঠান', nfc_title: 'স্মার্ট NFC গেট স্ক্যানার', mode_in: '☀️ প্রবেশ (IN)', mode_out: '🏠 ছুটি (OUT)', btn_mark: 'স্ক্যান', phone_nfc: '📱 Android ফোন NFC স্ক্যান', add_st_title: 'নতুন স্টুডেন্ট যোগ', btn_save: 'সেভ করুন', fee_title: 'ফি সংগ্রহ (অটো WhatsApp)', btn_pay: 'জমা নিন ও WhatsApp পাঠান', exam_title: 'নম্বর এন্ট্রি' },
+      en: { nav_dash: '📊 Dashboard', nav_nfc: '💳 NFC Gate Scanner', nav_hist: '📅 History', nav_students: '🎓 Students & ID Card', nav_fees: '💰 Fees & Due', nav_exams: '📝 Exams & Marksheet', nav_teachers: '👨‍🏫 Teachers', nav_notices: '📢 Notices', nav_settings: '⚙️ Settings', dark_btn: '🌙 Dark Mode', total_st: 'Total Students', present_st: 'Present / Late', absent_st: 'Absent', total_fee: 'Fee Collection', chart_att: 'Attendance Chart', chart_class: 'Students by Class', today_log: "Today's Attendance (Teacher Override)", missing_list: 'Absent / Not Arrived', absent_btn: '🚫 Send Absent WhatsApp to All', nfc_title: 'Smart NFC Gate Scanner', mode_in: '☀️ School IN', mode_out: '🏠 School OUT', btn_mark: 'Scan', phone_nfc: '📱 Scan with Phone NFC', add_st_title: 'Add Student & NFC', btn_save: 'Save', fee_title: 'Collect Fee', btn_pay: 'Collect & WhatsApp', exam_title: 'Marks Entry' }
+    };
+
+    setInterval(() => liveClock.innerText = new Date().toLocaleTimeString(), 1000);
+    window.addEventListener('keydown', e => { if (e.ctrlKey && e.key.toLowerCase() === 'k' && !gateLocked) { e.preventDefault(); openSearch(); } });
+
+    function toggleGateLock() {
+      if (!gateLocked) {
+        gateLocked = true;
+        document.querySelectorAll('.admin-only').forEach(e => e.classList.add('hidden'));
+        lockBtn.innerText = '🔓 Unlock Admin'; showTab('scanner');
+      } else if (prompt('PIN (1234):') === '1234') {
+        gateLocked = false;
+        document.querySelectorAll('.admin-only').forEach(e => e.classList.remove('hidden'));
+        lockBtn.innerText = '🔒 Gate Lock (1234)';
+      } else alert('❌ Wrong PIN');
+    }
+
+    function processPhoto(input) {
+      const file = input.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = e => {
+        const img = new Image();
+        img.onload = () => { const c = document.createElement('canvas'); c.width = 120; c.height = 120; c.getContext('2d').drawImage(img, 0, 0, 120, 120); tempPhoto = c.toDataURL('image/jpeg', 0.7); };
+        img.src = e.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function openSearch() { searchModal.classList.remove('hidden'); globalQ.focus(); }
+    function runGlobalSearch() {
+      const q = globalQ.value.toLowerCase();
+      globalRes.innerHTML = q ? (DB.students || []).filter(s => s.name.toLowerCase().includes(q) || s.nfcId.toLowerCase().includes(q)).map(s => `<div onclick="openProfile('${s.id}');searchModal.classList.add('hidden')" class="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex justify-between rounded"><b>${s.name}</b><span class="text-xs text-blue-600">${s.nfcId}</span></div>`).join('') : '';
+    }
+
+    function showToast(m) { toast.innerText = m; toast.classList.remove('hidden'); setTimeout(() => toast.classList.add('hidden'), 3000); }
+    function applyLang() { document.querySelectorAll('[data-t]').forEach(el => { if (DICT[lang][el.dataset.t]) el.innerText = DICT[lang][el.dataset.t]; }); langBtn.innerText = lang === 'bn' ? '🌐 English' : '🌐 বাংলা'; }
+    function toggleLang() { lang = lang === 'bn' ? 'en' : 'bn'; localStorage.setItem('lang', lang); applyLang(); }
+
+    function beepAndSpeak(ok, name = '') {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(), osc = ctx.createOscillator();
+        osc.frequency.value = ok ? 950 : 250; osc.connect(ctx.destination); osc.start(); setTimeout(() => osc.stop(), ok ? 120 : 300);
+        if (ok && name && voiceEnabled.checked && 'speechSynthesis' in window) speechSynthesis.speak(new SpeechSynthesisUtterance(scanMode === 'IN' ? `Welcome ${name}` : `Goodbye ${name}`));
+      } catch {}
+    }
+
+    function toggleFullScreen() { !document.fullscreenElement ? kioskBox.requestFullscreen?.() : document.exitFullscreen?.(); }
+
+    function showTab(name) {
+      if (gateLocked && name !== 'scanner') return;
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + name).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('bg-slate-800', 'text-white', 'font-semibold'));
+      document.getElementById('nav-' + name)?.classList.add('bg-slate-800', 'text-white', 'font-semibold');
+      pageTitle.innerText = name.toUpperCase(); loadAll();
+      if (name === 'scanner') setTimeout(() => nfcInput.focus(), 100);
+    }
+
+    function setScanMode(m) {
+      scanMode = m;
+      modeIN.className = `py-2.5 rounded-lg font-bold text-sm ${m === 'IN' ? 'bg-emerald-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}`;
+      modeOUT.className = `py-2.5 rounded-lg font-bold text-sm ${m === 'OUT' ? 'bg-blue-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}`;
+      nfcInput.focus();
+    }
+
+    async function loadAll() {
+      DB = await (await fetch('/api/bootstrap')).json();
+      navSchoolName.innerText = DB.settings.schoolName; setSchool.value = DB.settings.schoolName; setLate.value = DB.settings.lateTime;
+      if (!histDate.value) histDate.value = DB.today;
+
+      const active = DB.students.filter(s => s.status === 'ACTIVE');
+      const presentRecs = DB.todayAttendance.filter(a => a.status === 'PRESENT' || a.status === 'LATE');
+      const missing = active.filter(s => !presentRecs.map(a => a.studentId).includes(s.id));
+
+      dTotal.innerText = active.length; dPresent.innerText = presentRecs.length; dAbsent.innerText = missing.length;
+      dFees.innerText = '৳' + DB.fees.reduce((s, f) => s + f.amount, 0);
+
+      dashTable.innerHTML = DB.todayAttendance.map(a => `
+        <tr class="border-b dark:border-slate-800">
+          <td class="p-2 font-bold">${a.name}<br><span class="text-[10px] text-slate-400">${a.className}</span></td>
+          <td class="p-2">${a.inTime} / ${a.outTime}</td>
+          <td class="p-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${a.status === 'PRESENT' ? 'bg-emerald-100 text-emerald-700' : a.status === 'LATE' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">${a.status}</span></td>
+          <td class="p-2 flex gap-1"><button onclick="manualMark('${a.studentId}','PRESENT')" class="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[10px]">✅ Present</button><button onclick="manualMark('${a.studentId}','LATE')" class="bg-amber-500 text-white px-1.5 py-0.5 rounded text-[10px]">⏰ Late</button></td>
+        </tr>`).join('');
+
+      absentList.innerHTML = missing.length ? missing.map(s => `<div class="p-2 border dark:border-slate-800 rounded flex justify-between items-center"><b>${s.name}</b><div class="flex gap-1"><button onclick="manualMark('${s.id}','PRESENT')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[10px]">✅</button><button onclick="manualMark('${s.id}','LATE')" class="bg-amber-500 text-white px-2 py-0.5 rounded text-[10px]">⏰</button></div></div>`).join('') : '<p class="text-emerald-600 font-bold text-center py-3">🎉 সবাই উপস্থিত!</p>';
+
+      if (attChartObj) attChartObj.destroy();
+      attChartObj = new Chart(attChart, { type: 'doughnut', data: { labels: ['Present', 'Absent'], datasets: [{ data: [presentRecs.length, missing.length], backgroundColor: ['#10b981', '#f43f5e'] }] }, options: { maintainAspectRatio: false } });
+      const cMap = {}; active.forEach(s => cMap[s.className] = (cMap[s.className] || 0) + 1);
+      if (classChartObj) classChartObj.destroy();
+      classChartObj = new Chart(classChart, { type: 'bar', data: { labels: Object.keys(cMap), datasets: [{ label: 'Students', data: Object.values(cMap), backgroundColor: '#3b82f6' }] }, options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } } } });
+
+      classFilter.innerHTML = '<option value="ALL">All Classes</option>' + Object.keys(cMap).map(c => `<option>${c}</option>`).join('');
+      renderStudents(); renderHistory();
+
+      const opts = DB.students.map(s => `<option value="${s.id}">${s.name} (${s.className})</option>`).join('');
+      fStudent.innerHTML = opts; eStudent.innerHTML = opts;
+
+      feeTable.innerHTML = DB.fees.map(f => `<tr class="border-b dark:border-slate-800"><td class="p-2 font-mono">${f.id}</td><td class="p-2 font-bold">${f.studentName}</td><td class="p-2">${f.feeType}</td><td class="p-2 text-emerald-600 font-bold">৳${f.amount}</td><td class="p-2 no-print"><button onclick='printReceipt(${JSON.stringify(f)})' class="bg-slate-800 text-white px-2 py-0.5 rounded">🖨</button></td></tr>`).join('');
+      const paidIds = DB.fees.filter(f => f.date.startsWith(DB.today.slice(0, 7))).map(f => f.studentId);
+      dueStudents.innerHTML = active.filter(s => !paidIds.includes(s.id)).map(s => `<div class="p-2 border rounded flex justify-between"><b>${s.name}</b><span class="text-rose-600 font-bold">DUE</span></div>`).join('') || '<p class="text-emerald-600 font-bold">✅ সবার ফি পরিশোধিত!</p>';
+
+      examTable.innerHTML = DB.exams.map(e => `<tr class="border-b dark:border-slate-800"><td class="p-2 font-bold">${e.studentName}</td><td class="p-2">${e.examName}</td><td class="p-2">${e.subject}</td><td class="p-2">${e.marks}</td><td class="p-2 font-bold text-blue-600">${e.grade}</td></tr>`).join('');
+      teacherList.innerHTML = DB.teachers.map(t => `<div class="p-2.5 border dark:border-slate-800 rounded"><b>${t.name}</b> (${t.subject}) — ${t.phone}</div>`).join('');
+      noticeList.innerHTML = DB.notices.map(n => `<div class="p-3 border dark:border-slate-800 rounded"><b class="text-blue-600">${n.title}</b> <span class="text-xs text-slate-400">(${n.date})</span><p class="text-xs mt-1">${n.body}</p></div>`).join('');
+    }
+
+    function renderStudents() {
+      const q = (stSearch.value || '').toLowerCase(), cf = classFilter.value;
+      stTable.innerHTML = (DB.students || []).filter(s => (cf === 'ALL' || s.className === cf) && (s.name.toLowerCase().includes(q) || s.nfcId.toLowerCase().includes(q))).map(s => `
+        <tr class="border-b dark:border-slate-800">
+          <td class="p-2 text-blue-600 font-bold">${s.admNo}</td>
+          <td class="p-2 cursor-pointer" onclick="openProfile('${s.id}')"><b class="underline">${s.name}</b><br><span class="text-[10px] text-slate-400">Roll ${s.roll}</span></td>
+          <td class="p-2">${s.className}</td><td class="p-2 font-mono">${s.nfcId}</td><td class="p-2">${s.parentWhatsapp}</td>
+          <td class="p-2 flex gap-1 no-print">
+            <button onclick='printIdCard(${JSON.stringify(s)})' class="bg-blue-600 text-white px-2 py-1 rounded">🪪</button>
+            <button onclick='printMarksheet("${s.id}")' class="bg-emerald-600 text-white px-2 py-1 rounded">📄</button>
+            <button onclick='delStudent("${s.id}")' class="bg-red-500 text-white px-2 py-1 rounded">🗑</button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderHistory() {
+      const rows = (DB.attendance || []).filter(a => a.date === histDate.value);
+      histTable.innerHTML = rows.length ? rows.map(a => `<tr class="border-b dark:border-slate-800"><td class="p-2 font-bold">${a.name}</td><td class="p-2">${a.className}</td><td class="p-2">${a.inTime}</td><td class="p-2">${a.outTime}</td><td class="p-2 font-bold">${a.status}</td></tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-slate-400">কোনো তথ্য নেই</td></tr>';
+    }
+
+    function openProfile(id) {
+      const s = DB.students.find(x => x.id === id);
+      const pCount = DB.attendance.filter(a => a.studentId === id && a.status !== 'ABSENT').length;
+      const paid = DB.fees.filter(f => f.studentId === id).reduce((sum, f) => sum + f.amount, 0);
+      printContent.innerHTML = `<div class="text-left space-y-2"><div class="flex items-center gap-3">${s.photo ? `<img src="${s.photo}" class="w-12 h-12 rounded-full object-cover">` : ''}<div><h3 class="font-bold text-lg">${s.name}</h3><p class="text-xs">${s.className} | Roll ${s.roll} | Blood: ${s.blood || '-'}</p></div></div><p class="text-xs">NFC: ${s.nfcId} | Present: <b>${pCount} দিন</b> | Paid: <b>৳${paid}</b></p></div>`;
+      printModal.classList.remove('hidden');
+    }
+
+    function printIdCard(s) {
+      printContent.innerHTML = `<p class="font-bold text-sm">${DB.settings.schoolName}</p><p class="text-[10px] text-slate-500">STUDENT NFC ID CARD</p>${s.photo ? `<img src="${s.photo}" class="w-20 h-20 rounded-full mx-auto my-3 object-cover border-2 border-blue-900">` : `<div class="w-16 h-16 bg-blue-900 text-white rounded-full mx-auto my-3 flex items-center justify-center text-2xl font-bold">${s.name[0]}</div>`}<h3 class="text-xl font-bold">${s.name}</h3><p class="text-xs">${s.className} | Roll: ${s.roll} | Blood: ${s.blood || '-'}</p><p class="text-xs font-mono bg-slate-100 p-1.5 rounded mt-3 font-bold">📶 NFC: ${s.nfcId}</p>`;
+      printModal.classList.remove('hidden');
+    }
+
+    function printMarksheet(id) {
+      const s = DB.students.find(x => x.id === id), marks = DB.exams.filter(e => e.studentId === id);
+      printContent.innerHTML = `<p class="font-bold text-sm">${DB.settings.schoolName}</p><p class="text-xs bg-emerald-700 text-white py-1 rounded mt-1">REPORT CARD</p><p class="text-xs text-left mt-2"><b>${s.name}</b> (${s.className}, Roll ${s.roll})</p><table class="w-full text-left text-xs mt-2 border-t">${marks.map(m => `<tr class="border-b"><td class="py-1">${m.subject}</td><td>${m.marks}/100</td><td><b>${m.grade}</b></td></tr>`).join('') || '<tr><td>No marks yet</td></tr>'}</table>`;
+      printModal.classList.remove('hidden');
+    }
+
+    function printReceipt(f) {
+      printContent.innerHTML = `<p class="font-bold text-sm">${DB.settings.schoolName}</p><p class="text-xs text-emerald-700 font-bold">FEE RECEIPT (${f.id})</p><div class="text-left text-xs mt-2 border-t pt-2 space-y-1"><p><b>Name:</b> ${f.studentName}</p><p><b>Fee:</b> ${f.feeType}</p><p><b>Paid:</b> ৳${f.amount}</p><p><b>Date:</b> ${f.date}</p></div>`;
+      printModal.classList.remove('hidden');
+    }
+
+    async function manualMark(studentId, status) {
+      await fetch('/api/attendance/manual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId, status, lang, notify: true }) });
+      showToast(`✅ ${status} করা হয়েছে ও WhatsApp গেছে!`); loadAll();
+    }
+
+    async function scanCard(nfcId) {
+      if (!nfcId) return;
+      const res = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nfcId, mode: scanMode, lang }) });
+      const data = await res.json();
+      beepAndSpeak(data.success, data.student?.name);
+      scanMsg.className = `p-4 rounded-xl text-center font-bold ${data.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      scanMsg.innerText = data.message; nfcInput.value = ''; nfcInput.focus(); loadAll();
+    }
+    nfcInput.addEventListener('keypress', e => { if (e.key === 'Enter') scanCard(e.target.value); });
+
+    async function startPhoneNFC() {
+      if (!('NDEFReader' in window)) return alert('Android Chrome + HTTPS (Port Forward 5000) ব্যবহার করুন!');
+      const ndef = new NDEFReader(); await ndef.scan();
+      scanMsg.className = 'p-4 rounded-xl text-center font-bold bg-blue-100 text-blue-800';
+      scanMsg.innerText = '📱 ফোনের পেছনে NFC কার্ডটি ধরুন...';
+      ndef.onreading = e => scanCard(e.serialNumber);
+    }
+
+    async function sendAbsentAlerts() {
+      if (!confirm('অনুপস্থিত সবার WhatsApp-এ মেসেজ পাঠাবেন?')) return;
+      const res = await (await fetch('/api/attendance/absent-alert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) })).json();
+      showToast(`📩 ${res.count} জনকে Absent WhatsApp পাঠানো হয়েছে!`); loadAll();
+    }
+
+    async function addStudent(e) { e.preventDefault(); await fetch('/api/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admNo: sAdm.value, name: sName.value, className: sClass.value, roll: sRoll.value, house: sHouse.value, blood: sBlood.value, photo: tempPhoto, nfcId: sNfc.value, parentName: sPName.value, parentWhatsapp: sPhone.value }) }); tempPhoto = ''; e.target.reset(); showToast('✅ সেভ হয়েছে!'); loadAll(); }
+    async function delStudent(id) { await fetch('/api/students/' + id, { method: 'DELETE' }); loadAll(); }
+    async function addFee(e) { e.preventDefault(); await fetch('/api/fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: fStudent.value, feeType: fType.value, amount: fAmount.value, lang }) }); e.target.reset(); showToast('💰 ফি জমা ও WhatsApp সম্পন্ন!'); loadAll(); }
+    async function addExam(e) { e.preventDefault(); await fetch('/api/exams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: eStudent.value, examName: eName.value, subject: eSub.value, marks: eMarks.value, sendWa: eSendWa.checked, lang }) }); e.target.reset(); showToast('📝 রেজাল্ট সেভ হয়েছে!'); loadAll(); }
+    async function addTeacher(e) { e.preventDefault(); await fetch('/api/teachers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: tName.value, subject: tSub.value, phone: tPhone.value }) }); e.target.reset(); loadAll(); }
+    async function addNotice(e) { e.preventDefault(); await fetch('/api/notices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: nTitle.value, body: nBody.value, broadcast: nBroadcast.checked }) }); e.target.reset(); showToast('📢 নোটিশ পাঠানো হয়েছে!'); loadAll(); }
+    async function saveSettings() { await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schoolName: setSchool.value, lateTime: setLate.value }) }); showToast('⚙️ সেভ হয়েছে!'); loadAll(); }
+
+    function exportCSV() { const rows = [['ADM', 'Name', 'Class', 'Roll', 'NFC', 'WhatsApp']]; DB.students.forEach(s => rows.push([s.admNo, s.name, s.className, s.roll, s.nfcId, s.parentWhatsapp])); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = 'students.csv'; a.click(); }
+    function exportHistoryCSV() { const d = histDate.value, rows = [['Name', 'Class', 'IN', 'OUT', 'Status']]; DB.attendance.filter(a => a.date === d).forEach(a => rows.push([a.name, a.className, a.inTime, a.outTime, a.status])); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = `attendance-${d}.csv`; a.click(); }
+
+    applyLang(); loadAll();
+  </script>
+</body>
+</html>

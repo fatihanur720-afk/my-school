@@ -1,0 +1,225 @@
+{
+  "settings": {
+    "schoolName": "Demo Smart School",
+    "lateTime": "09:15"
+  },
+  "students": [
+    {
+      "id": "1",
+      "admNo": "2026-001",
+      "name": "Rahim Mia",
+      "roll": 1,
+      "className": "Class 1 A",
+      "house": "RED",
+      "status": "ACTIVE",
+      "nfcId": "CARD101",
+      "parentName": "Karim Mia",
+      "parentWhatsapp": "01700000000"
+    },
+    {
+      "id": "1797502157114",
+      "admNo": "123458",
+      "status": "ACTIVE",
+      "house": "GREEN",
+      "name": "hamim",
+      "className": "8",
+      "roll": "249",
+      "blood": "b+",
+      "photo": "",
+      "nfcId": "648",
+      "parentName": "hasim",
+      "parentWhatsapp": "01777115747"
+    },
+    {
+      "id": "1797502568687",
+      "admNo": "01",
+      "status": "ACTIVE",
+      "house": "GREEN",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "1",
+      "blood": "b+",
+      "photo": "",
+      "nfcId": "000001",
+      "parentName": "ammu",
+      "parentWhatsapp": "01777115747"
+    },
+    {
+      "id": "1798632722003",
+      "admNo": "123458",
+      "status": "ACTIVE",
+      "house": "RED",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "-4",
+      "blood": "b+",
+      "photo": "",
+      "nfcId": "648",
+      "parentName": "ammu",
+      "parentWhatsapp": "01777115747"
+    },
+    {
+      "id": "1798635075601",
+      "admNo": "983",
+      "status": "ACTIVE",
+      "house": "GREEN",
+      "name": "Nafiur Rahman",
+      "className": "13",
+      "roll": "1",
+      "blood": "B+",
+      "photo": "",
+      "nfcId": "92628",
+      "parentName": "Ammu ",
+      "parentWhatsapp": "01710975470"
+    }
+  ],
+  "attendance": [
+    {
+      "studentId": "1",
+      "name": "Rahim Mia",
+      "className": "Class 1 A",
+      "roll": 1,
+      "date": "2026-12-17",
+      "inTime": "04:05 PM",
+      "outTime": "-",
+      "status": "PRESENT"
+    },
+    {
+      "studentId": "1797502157114",
+      "name": "hamim",
+      "className": "8",
+      "roll": "249",
+      "date": "2026-12-17",
+      "inTime": "-",
+      "outTime": "-",
+      "status": "ABSENT"
+    },
+    {
+      "studentId": "1797502568687",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "1",
+      "date": "2026-12-17",
+      "inTime": "-",
+      "outTime": "-",
+      "status": "ABSENT"
+    },
+    {
+      "studentId": "1",
+      "name": "Rahim Mia",
+      "className": "Class 1 A",
+      "roll": 1,
+      "date": "2026-12-18",
+      "inTime": "-",
+      "outTime": "-",
+      "status": "ABSENT"
+    },
+    {
+      "studentId": "1797502157114",
+      "name": "hamim",
+      "className": "8",
+      "roll": "249",
+      "date": "2026-12-18",
+      "inTime": "-",
+      "outTime": "-",
+      "status": "ABSENT"
+    },
+    {
+      "studentId": "1797502568687",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "1",
+      "date": "2026-12-18",
+      "inTime": "-",
+      "outTime": "-",
+      "status": "ABSENT"
+    },
+    {
+      "studentId": "1",
+      "name": "Rahim Mia",
+      "className": "Class 1 A",
+      "roll": 1,
+      "date": "2026-12-30",
+      "inTime": "06:12 PM",
+      "outTime": "-",
+      "status": "LATE"
+    },
+    {
+      "studentId": "1797502157114",
+      "name": "hamim",
+      "className": "8",
+      "roll": "249",
+      "date": "2026-12-30",
+      "inTime": "06:12 PM",
+      "outTime": "-",
+      "status": "PRESENT"
+    },
+    {
+      "studentId": "1797502568687",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "1",
+      "date": "2026-12-30",
+      "inTime": "06:12 PM",
+      "outTime": "-",
+      "status": "PRESENT"
+    },
+    {
+      "studentId": "1798632722003",
+      "name": "nafiur",
+      "className": "11",
+      "roll": "-4",
+      "date": "2026-12-30",
+      "inTime": "06:12 PM",
+      "outTime": "-",
+      "status": "PRESENT"
+    },
+    {
+      "studentId": "1798635075601",
+      "name": "Nafiur Rahman",
+      "className": "13",
+      "roll": "1",
+      "date": "2026-12-30",
+      "inTime": "06:51 PM",
+      "outTime": "-",
+      "status": "PRESENT"
+    }
+  ],
+  "fees": [
+    {
+      "id": "RCP-47438",
+      "studentId": "1797502157114",
+      "studentName": "hamim",
+      "className": "8",
+      "feeType": "Monthly Fee",
+      "amount": 15820,
+      "date": "2026-12-30"
+    },
+    {
+      "id": "RCP-65457",
+      "studentId": "1798632722003",
+      "studentName": "nafiur",
+      "className": "11",
+      "feeType": "Exam Fee",
+      "amount": 1500,
+      "date": "2026-12-30"
+    }
+  ],
+  "exams": [],
+  "teachers": [
+    {
+      "id": "t1",
+      "name": "Teacher 1",
+      "subject": "Mathematics",
+      "phone": "01800000000"
+    }
+  ],
+  "notices": [
+    {
+      "id": "1798633202025",
+      "title": "klk school off thakbay ",
+      "body": "we are inform u that tomorrow school will off .thats all thank u 💕💕",
+      "date": "2026-12-30"
+    }
+  ]
+}
