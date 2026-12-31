@@ -73,14 +73,14 @@
           <div class="lg:col-span-2 bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800 overflow-x-auto">
             <h3 class="font-bold text-sm mb-3" data-t="today_log">আজকের হাজিরা (স্যাররা পরিবর্তন করতে পারবেন)</h3>
             <table class="w-full text-left text-xs">
-              <thead class="bg-slate-100 dark:bg-slate-800"><tr><th class="p-2">নাম</th><th class="p-2">IN / OUT</th><th class="p-2">অবস্থা</th><th class="p-2">স্যারের অনুমতি</th></tr></thead>
+              <thead class="bg-slate-100 dark:bg-slate-800"><tr><th class="p-2">নাম</th><th class="p-2">IN / OUT</th><th class="p-2">অবস্থা</th><th class="p-2">স্যারের অনুমতি ও WA</th></tr></thead>
               <tbody id="dashTable"></tbody>
             </table>
           </div>
           <div class="bg-white dark:bg-slate-900 p-4 rounded-xl shadow border dark:border-slate-800 flex flex-col">
             <h3 class="font-bold text-sm text-rose-600 mb-2" data-t="missing_list">অনুপস্থিত / আসেনি</h3>
             <div id="absentList" class="flex-1 space-y-2 max-h-52 overflow-y-auto text-xs mb-3"></div>
-            <button onclick="sendAbsentAlerts()" class="w-full bg-rose-600 text-white py-2 rounded-lg text-xs font-bold" data-t="absent_btn">🚫 অনুপস্থিত সবাইকে WhatsApp পাঠান</button>
+            <button onclick="sendAbsentAlerts()" class="w-full bg-rose-600 text-white py-2 rounded-lg text-xs font-bold" data-t="absent_btn">🚫 অনুপস্থিত সবাইকে মার্ক করুন</button>
           </div>
         </div>
       </section>
@@ -239,16 +239,80 @@
     </div>
   </div>
 
+  <!-- 1-CLICK WHATSAPP POPUP BANNER -->
+  <div id="waBanner" class="hidden fixed bottom-16 right-4 bg-emerald-700 text-white p-3 rounded-xl shadow-2xl text-xs z-50 flex items-center gap-3 max-w-sm border border-emerald-400">
+    <div class="flex-1 min-w-0">
+      <p class="font-bold">📲 WhatsApp-এ পাঠান</p>
+      <p id="waBannerSub" class="text-[11px] opacity-90 truncate"></p>
+    </div>
+    <a id="waBannerBtn" href="#" target="_blank" onclick="document.getElementById('waBanner').classList.add('hidden')" class="bg-white text-emerald-800 px-3 py-1.5 rounded-lg font-black shrink-0 hover:bg-emerald-50">Send 📲</a>
+    <button onclick="document.getElementById('waBanner').classList.add('hidden')" class="text-white/80 hover:text-white font-bold px-1">✕</button>
+  </div>
+
   <div id="toast" class="hidden fixed bottom-4 right-4 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold z-50"></div>
 
   <script>
     let DB = {}, scanMode = 'IN', lang = localStorage.getItem('lang') || 'bn', gateLocked = false, tempPhoto = '';
-    let attChartObj = null, classChartObj = null;
+    let attChartObj = null, classChartObj = null, waTimer = null;
 
     const DICT = {
-      bn: { nav_dash: '📊 ড্যাশবোর্ড', nav_nfc: '💳 NFC গেট স্ক্যানার', nav_hist: '📅 হাজিরার ইতিহাস', nav_students: '🎓 স্টুডেন্ট ও ID কার্ড', nav_fees: '💰 ফি ও বকেয়া', nav_exams: '📝 পরীক্ষা ও মার্কশিট', nav_teachers: '👨‍🏫 শিক্ষকবৃন্দ', nav_notices: '📢 নোটিশ (WhatsApp)', nav_settings: '⚙️ সেটিংস', dark_btn: '🌙 ডার্ক মোড', total_st: 'মোট শিক্ষার্থী', present_st: 'উপস্থিত / দেরি', absent_st: 'অনুপস্থিত', total_fee: 'মোট ফি সংগ্রহ', chart_att: 'উপস্থিতি গ্রাফ', chart_class: 'শ্রেণিভিত্তিক শিক্ষার্থী', today_log: 'আজকের হাজিরা (স্যাররা পরিবর্তন করতে পারবেন)', missing_list: 'অনুপস্থিত / আসেনি', absent_btn: '🚫 অনুপস্থিত সবাইকে WhatsApp পাঠান', nfc_title: 'স্মার্ট NFC গেট স্ক্যানার', mode_in: '☀️ প্রবেশ (IN)', mode_out: '🏠 ছুটি (OUT)', btn_mark: 'স্ক্যান', phone_nfc: '📱 Android ফোন NFC স্ক্যান', add_st_title: 'নতুন স্টুডেন্ট যোগ', btn_save: 'সেভ করুন', fee_title: 'ফি সংগ্রহ (অটো WhatsApp)', btn_pay: 'জমা নিন ও WhatsApp পাঠান', exam_title: 'নম্বর এন্ট্রি' },
-      en: { nav_dash: '📊 Dashboard', nav_nfc: '💳 NFC Gate Scanner', nav_hist: '📅 History', nav_students: '🎓 Students & ID Card', nav_fees: '💰 Fees & Due', nav_exams: '📝 Exams & Marksheet', nav_teachers: '👨‍🏫 Teachers', nav_notices: '📢 Notices', nav_settings: '⚙️ Settings', dark_btn: '🌙 Dark Mode', total_st: 'Total Students', present_st: 'Present / Late', absent_st: 'Absent', total_fee: 'Fee Collection', chart_att: 'Attendance Chart', chart_class: 'Students by Class', today_log: "Today's Attendance (Teacher Override)", missing_list: 'Absent / Not Arrived', absent_btn: '🚫 Send Absent WhatsApp to All', nfc_title: 'Smart NFC Gate Scanner', mode_in: '☀️ School IN', mode_out: '🏠 School OUT', btn_mark: 'Scan', phone_nfc: '📱 Scan with Phone NFC', add_st_title: 'Add Student & NFC', btn_save: 'Save', fee_title: 'Collect Fee', btn_pay: 'Collect & WhatsApp', exam_title: 'Marks Entry' }
+      bn: { nav_dash: '📊 ড্যাশবোর্ড', nav_nfc: '💳 NFC গেট স্ক্যানার', nav_hist: '📅 হাজিরার ইতিহাস', nav_students: '🎓 স্টুডেন্ট ও ID কার্ড', nav_fees: '💰 ফি ও বকেয়া', nav_exams: '📝 পরীক্ষা ও মার্কশিট', nav_teachers: '👨‍🏫 শিক্ষকবৃন্দ', nav_notices: '📢 নোটিশ (WhatsApp)', nav_settings: '⚙️ সেটিংস', dark_btn: '🌙 ডার্ক মোড', total_st: 'মোট শিক্ষার্থী', present_st: 'উপস্থিত / দেরি', absent_st: 'অনুপস্থিত', total_fee: 'মোট ফি সংগ্রহ', chart_att: 'উপস্থিতি গ্রাফ', chart_class: 'শ্রেণিভিত্তিক শিক্ষার্থী', today_log: 'আজকের হাজিরা (স্যাররা পরিবর্তন করতে পারবেন)', missing_list: 'অনুপস্থিত / আসেনি', absent_btn: '🚫 অনুপস্থিত সবাইকে মার্ক করুন', nfc_title: 'স্মার্ট NFC গেট স্ক্যানার', mode_in: '☀️ প্রবেশ (IN)', mode_out: '🏠 ছুটি (OUT)', btn_mark: 'স্ক্যান', phone_nfc: '📱 Android ফোন NFC স্ক্যান', add_st_title: 'নতুন স্টুডেন্ট যোগ', btn_save: 'সেভ করুন', fee_title: 'ফি সংগ্রহ (অটো WhatsApp)', btn_pay: 'জমা নিন ও WhatsApp পাঠান', exam_title: 'নম্বর এন্ট্রি' },
+      en: { nav_dash: '📊 Dashboard', nav_nfc: '💳 NFC Gate Scanner', nav_hist: '📅 History', nav_students: '🎓 Students & ID Card', nav_fees: '💰 Fees & Due', nav_exams: '📝 Exams & Marksheet', nav_teachers: '👨‍🏫 Teachers', nav_notices: '📢 Notices', nav_settings: '⚙️ Settings', dark_btn: '🌙 Dark Mode', total_st: 'Total Students', present_st: 'Present / Late', absent_st: 'Absent', total_fee: 'Fee Collection', chart_att: 'Attendance Chart', chart_class: 'Students by Class', today_log: "Today's Attendance (Teacher Override)", missing_list: 'Absent / Not Arrived', absent_btn: '🚫 Mark All Absent', nfc_title: 'Smart NFC Gate Scanner', mode_in: '☀️ School IN', mode_out: '🏠 School OUT', btn_mark: 'Scan', phone_nfc: '📱 Scan with Phone NFC', add_st_title: 'Add Student & NFC', btn_save: 'Save', fee_title: 'Collect Fee', btn_pay: 'Collect & WhatsApp', exam_title: 'Marks Entry' }
     };
+
+    // স্মার্ট WhatsApp নম্বর ফরম্যাটার ও লিংক জেনারেটর
+    function formatWaPhone(phone) {
+      let p = String(phone || '').replace(/[^0-9]/g, '');
+      if (p.length === 10 && p.startsWith('1')) p = '880' + p;
+      else if (p.startsWith('0')) p = '88' + p;
+      return p;
+    }
+
+    function getWaLink(phone, text) {
+      return `https://wa.me/${formatWaPhone(phone)}?text=${encodeURIComponent(text)}`;
+    }
+
+    function openWa(phone, text) {
+      if (!phone) return alert('WhatsApp নম্বর দেওয়া নেই!');
+      window.open(getWaLink(phone, text), '_blank');
+    }
+
+    function showWaPrompt(phone, label, msg) {
+      if (!phone) return;
+      waBannerSub.innerText = label;
+      waBannerBtn.href = getWaLink(phone, msg);
+      waBanner.classList.remove('hidden');
+      clearTimeout(waTimer);
+      waTimer = setTimeout(() => waBanner.classList.add('hidden'), 15000);
+    }
+
+    function sendStudentWa(studentId, modeType) {
+      const s = (DB.students || []).find(x => x.id === studentId);
+      if (!s) return;
+      const rec = (DB.todayAttendance || []).find(a => a.studentId === studentId);
+      let msg = '';
+      if (modeType === 'ABSENT') {
+        msg = lang === 'bn'
+          ? `আসসালামু আলাইকুম,\nআপনার সন্তান *${s.name}* (${s.className}, Roll: ${s.roll}) আজ *${DB.today}* স্কুলে *অনুপস্থিত (Absent)* রয়েছে।\n— ${DB.settings.schoolName}`
+          : `Dear Parent,\nYour child *${s.name}* (${s.className}, Roll: ${s.roll}) is *ABSENT* today (${DB.today}).\n— ${DB.settings.schoolName}`;
+      } else if (modeType === 'ATTENDANCE' && rec) {
+        msg = lang === 'bn'
+          ? `আসসালামু আলাইকুম,\nআপনার সন্তান *${s.name}* (${s.className}) আজ সময় *${rec.inTime}*-এ স্কুলে *${rec.status}* হয়েছে।\n— ${DB.settings.schoolName}`
+          : `Dear Parent,\nYour child *${s.name}* (${s.className}) is marked *${rec.status}* at *${rec.inTime}*.\n— ${DB.settings.schoolName}`;
+      } else {
+        msg = lang === 'bn'
+          ? `আসসালামু আলাইকুম, ${DB.settings.schoolName} থেকে বলছি (*${s.name}* - ${s.className})।`
+          : `Hello from ${DB.settings.schoolName} regarding *${s.name}* (${s.className}).`;
+      }
+      openWa(s.parentWhatsapp, msg);
+    }
+
+    function sendNoticeWa(noticeId) {
+      const n = (DB.notices || []).find(x => x.id === noticeId);
+      if (!n) return;
+      const msg = `📢 *${n.title}*\n\n${n.body}\n\n— ${DB.settings.schoolName}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
 
     setInterval(() => liveClock.innerText = new Date().toLocaleTimeString(), 1000);
     window.addEventListener('keydown', e => { if (e.ctrlKey && e.key.toLowerCase() === 'k' && !gateLocked) { e.preventDefault(); openSearch(); } });
@@ -330,10 +394,14 @@
           <td class="p-2 font-bold">${a.name}<br><span class="text-[10px] text-slate-400">${a.className}</span></td>
           <td class="p-2">${a.inTime} / ${a.outTime}</td>
           <td class="p-2"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${a.status === 'PRESENT' ? 'bg-emerald-100 text-emerald-700' : a.status === 'LATE' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'}">${a.status}</span></td>
-          <td class="p-2 flex gap-1"><button onclick="manualMark('${a.studentId}','PRESENT')" class="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[10px]">✅ Present</button><button onclick="manualMark('${a.studentId}','LATE')" class="bg-amber-500 text-white px-1.5 py-0.5 rounded text-[10px]">⏰ Late</button></td>
+          <td class="p-2 flex gap-1 flex-wrap">
+            <button onclick="manualMark('${a.studentId}','PRESENT')" class="bg-emerald-600 text-white px-1.5 py-0.5 rounded text-[10px]">✅ Present</button>
+            <button onclick="manualMark('${a.studentId}','LATE')" class="bg-amber-500 text-white px-1.5 py-0.5 rounded text-[10px]">⏰ Late</button>
+            <button onclick="sendStudentWa('${a.studentId}','ATTENDANCE')" title="WhatsApp পাঠান" class="bg-green-700 text-white px-1.5 py-0.5 rounded text-[10px]">📲 WA</button>
+          </td>
         </tr>`).join('');
 
-      absentList.innerHTML = missing.length ? missing.map(s => `<div class="p-2 border dark:border-slate-800 rounded flex justify-between items-center"><b>${s.name}</b><div class="flex gap-1"><button onclick="manualMark('${s.id}','PRESENT')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[10px]">✅</button><button onclick="manualMark('${s.id}','LATE')" class="bg-amber-500 text-white px-2 py-0.5 rounded text-[10px]">⏰</button></div></div>`).join('') : '<p class="text-emerald-600 font-bold text-center py-3">🎉 সবাই উপস্থিত!</p>';
+      absentList.innerHTML = missing.length ? missing.map(s => `<div class="p-2 border dark:border-slate-800 rounded flex justify-between items-center"><b>${s.name}</b><div class="flex gap-1"><button onclick="manualMark('${s.id}','PRESENT')" class="bg-emerald-600 text-white px-2 py-0.5 rounded text-[10px]">✅</button><button onclick="manualMark('${s.id}','LATE')" class="bg-amber-500 text-white px-2 py-0.5 rounded text-[10px]">⏰</button><button onclick="sendStudentWa('${s.id}','ABSENT')" title="Absent WhatsApp" class="bg-rose-600 text-white px-2 py-0.5 rounded text-[10px]">📲</button></div></div>`).join('') : '<p class="text-emerald-600 font-bold text-center py-3">🎉 সবাই উপস্থিত!</p>';
 
       if (attChartObj) attChartObj.destroy();
       attChartObj = new Chart(attChart, { type: 'doughnut', data: { labels: ['Present', 'Absent'], datasets: [{ data: [presentRecs.length, missing.length], backgroundColor: ['#10b981', '#f43f5e'] }] }, options: { maintainAspectRatio: false } });
@@ -353,7 +421,7 @@
 
       examTable.innerHTML = DB.exams.map(e => `<tr class="border-b dark:border-slate-800"><td class="p-2 font-bold">${e.studentName}</td><td class="p-2">${e.examName}</td><td class="p-2">${e.subject}</td><td class="p-2">${e.marks}</td><td class="p-2 font-bold text-blue-600">${e.grade}</td></tr>`).join('');
       teacherList.innerHTML = DB.teachers.map(t => `<div class="p-2.5 border dark:border-slate-800 rounded"><b>${t.name}</b> (${t.subject}) — ${t.phone}</div>`).join('');
-      noticeList.innerHTML = DB.notices.map(n => `<div class="p-3 border dark:border-slate-800 rounded"><b class="text-blue-600">${n.title}</b> <span class="text-xs text-slate-400">(${n.date})</span><p class="text-xs mt-1">${n.body}</p></div>`).join('');
+      noticeList.innerHTML = DB.notices.map(n => `<div class="p-3 border dark:border-slate-800 rounded flex justify-between items-start gap-2"><div><b class="text-blue-600">${n.title}</b> <span class="text-xs text-slate-400">(${n.date})</span><p class="text-xs mt-1">${n.body}</p></div><button onclick="sendNoticeWa('${n.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded text-[11px] font-bold shrink-0">📲 Share</button></div>`).join('');
     }
 
     function renderStudents() {
@@ -362,7 +430,8 @@
         <tr class="border-b dark:border-slate-800">
           <td class="p-2 text-blue-600 font-bold">${s.admNo}</td>
           <td class="p-2 cursor-pointer" onclick="openProfile('${s.id}')"><b class="underline">${s.name}</b><br><span class="text-[10px] text-slate-400">Roll ${s.roll}</span></td>
-          <td class="p-2">${s.className}</td><td class="p-2 font-mono">${s.nfcId}</td><td class="p-2">${s.parentWhatsapp}</td>
+          <td class="p-2">${s.className}</td><td class="p-2 font-mono">${s.nfcId}</td>
+          <td class="p-2"><button onclick="sendStudentWa('${s.id}','CHAT')" class="text-emerald-600 font-bold hover:underline">📲 ${s.parentWhatsapp}</button></td>
           <td class="p-2 flex gap-1 no-print">
             <button onclick='printIdCard(${JSON.stringify(s)})' class="bg-blue-600 text-white px-2 py-1 rounded">🪪</button>
             <button onclick='printMarksheet("${s.id}")' class="bg-emerald-600 text-white px-2 py-1 rounded">📄</button>
@@ -401,22 +470,46 @@
     }
 
     async function manualMark(studentId, status) {
-      await fetch('/api/attendance/manual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId, status, lang, notify: true }) });
-      showToast(`✅ ${status} করা হয়েছে ও WhatsApp গেছে!`); loadAll();
+      const res = await (await fetch('/api/attendance/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, status, lang, notify: true })
+      })).json();
+      showToast(`✅ ${status} করা হয়েছে!`);
+      const s = (DB.students || []).find(x => x.id === studentId);
+      if (s && (status === 'PRESENT' || status === 'LATE')) {
+        const t = res.record?.inTime || new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const msg = lang === 'bn'
+          ? `আসসালামু আলাইকুম,\nআপনার সন্তান *${s.name}* (${s.className}) আজ সময় *${t}*-এ শিক্ষকের অনুমতিক্রমে স্কুলে *${status}* হয়েছে।\n— ${DB.settings.schoolName}`
+          : `Dear Parent,\nYour child *${s.name}* (${s.className}) has been marked *${status}* at *${t}* by the teacher.\n— ${DB.settings.schoolName}`;
+        showWaPrompt(s.parentWhatsapp, `${s.name} (${status})`, msg);
+      }
+      loadAll();
     }
 
     async function scanCard(nfcId) {
       if (!nfcId) return;
-      const res = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nfcId, mode: scanMode, lang }) });
+      const modeUsed = scanMode;
+      const res = await fetch('/api/scan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nfcId, mode: modeUsed, lang }) });
       const data = await res.json();
       beepAndSpeak(data.success, data.student?.name);
       scanMsg.className = `p-4 rounded-xl text-center font-bold ${data.success ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
-      scanMsg.innerText = data.message; nfcInput.value = ''; nfcInput.focus(); loadAll();
+      scanMsg.innerText = data.message;
+      nfcInput.value = ''; nfcInput.focus();
+      if (data.success && data.student) {
+        const s = data.student;
+        const t = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        const msg = modeUsed === 'IN'
+          ? (lang === 'bn' ? `আসসালামু আলাইকুম,\nআপনার সন্তান *${s.name}* (${s.className}) আজ সময় *${t}*-এ স্কুলে প্রবেশ করেছে।\n— ${DB.settings.schoolName}` : `Dear Parent,\nYour child *${s.name}* (${s.className}) arrived at school at *${t}*.\n— ${DB.settings.schoolName}`)
+          : (lang === 'bn' ? `আসসালামু আলাইকুম,\nআপনার সন্তান *${s.name}* আজ সময় *${t}*-এ স্কুল থেকে ছুটির পর বের হয়েছে।\n— ${DB.settings.schoolName}` : `Dear Parent,\nYour child *${s.name}* left school at *${t}*.\n— ${DB.settings.schoolName}`);
+        showWaPrompt(s.parentWhatsapp, `${s.name} (${modeUsed})`, msg);
+      }
+      loadAll();
     }
     nfcInput.addEventListener('keypress', e => { if (e.key === 'Enter') scanCard(e.target.value); });
 
     async function startPhoneNFC() {
-      if (!('NDEFReader' in window)) return alert('Android Chrome + HTTPS (Port Forward 5000) ব্যবহার করুন!');
+      if (!('NDEFReader' in window)) return alert('Android Chrome + HTTPS ব্যবহার করুন!');
       const ndef = new NDEFReader(); await ndef.scan();
       scanMsg.className = 'p-4 rounded-xl text-center font-bold bg-blue-100 text-blue-800';
       scanMsg.innerText = '📱 ফোনের পেছনে NFC কার্ডটি ধরুন...';
@@ -424,17 +517,52 @@
     }
 
     async function sendAbsentAlerts() {
-      if (!confirm('অনুপস্থিত সবার WhatsApp-এ মেসেজ পাঠাবেন?')) return;
+      if (!confirm('অনুপস্থিত সবাইকে ABSENT মার্ক করবেন?')) return;
       const res = await (await fetch('/api/attendance/absent-alert', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang }) })).json();
-      showToast(`📩 ${res.count} জনকে Absent WhatsApp পাঠানো হয়েছে!`); loadAll();
+      showToast(`📩 ${res.count} জনকে Absent মার্ক করা হয়েছে!`); loadAll();
     }
 
     async function addStudent(e) { e.preventDefault(); await fetch('/api/students', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ admNo: sAdm.value, name: sName.value, className: sClass.value, roll: sRoll.value, house: sHouse.value, blood: sBlood.value, photo: tempPhoto, nfcId: sNfc.value, parentName: sPName.value, parentWhatsapp: sPhone.value }) }); tempPhoto = ''; e.target.reset(); showToast('✅ সেভ হয়েছে!'); loadAll(); }
     async function delStudent(id) { await fetch('/api/students/' + id, { method: 'DELETE' }); loadAll(); }
-    async function addFee(e) { e.preventDefault(); await fetch('/api/fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: fStudent.value, feeType: fType.value, amount: fAmount.value, lang }) }); e.target.reset(); showToast('💰 ফি জমা ও WhatsApp সম্পন্ন!'); loadAll(); }
-    async function addExam(e) { e.preventDefault(); await fetch('/api/exams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: eStudent.value, examName: eName.value, subject: eSub.value, marks: eMarks.value, sendWa: eSendWa.checked, lang }) }); e.target.reset(); showToast('📝 রেজাল্ট সেভ হয়েছে!'); loadAll(); }
+
+    async function addFee(e) {
+      e.preventDefault();
+      const stId = fStudent.value, fT = fType.value, amt = fAmount.value;
+      const res = await (await fetch('/api/fees', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: stId, feeType: fT, amount: amt, lang }) })).json();
+      e.target.reset();
+      showToast('💰 ফি জমা হয়েছে!');
+      const s = (DB.students || []).find(x => x.id === stId);
+      if (s) {
+        const rId = res.receipt?.id || 'RCP';
+        const msg = lang === 'bn'
+          ? `💰 *ফি রিসিট (${rId})*\nনাম: *${s.name}*\nবিবরণ: ${fT}\nজমা: *৳${amt}*\nতারিখ: ${DB.today}\n— ${DB.settings.schoolName}`
+          : `💰 *Fee Receipt (${rId})*\nStudent: *${s.name}*\nFee: ${fT}\nPaid: *৳${amt}*\nDate: ${DB.today}\n— ${DB.settings.schoolName}`;
+        showWaPrompt(s.parentWhatsapp, `${s.name} — ৳${amt}`, msg);
+      }
+      loadAll();
+    }
+
+    async function addExam(e) {
+      e.preventDefault();
+      const stId = eStudent.value, exName = eName.value, sub = eSub.value, m = Number(eMarks.value), sendWa = eSendWa.checked;
+      const res = await (await fetch('/api/exams', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentId: stId, examName: exName, subject: sub, marks: m, sendWa, lang }) })).json();
+      e.target.reset();
+      showToast('📝 রেজাল্ট সেভ হয়েছে!');
+      if (sendWa) {
+        const s = (DB.students || []).find(x => x.id === stId);
+        const grade = res.result?.grade || '';
+        if (s) {
+          const msg = lang === 'bn'
+            ? `📊 *পরীক্ষার ফলাফল*\nনাম: *${s.name}*\nপরীক্ষা: ${exName} (${sub})\nনম্বর: *${m}/100* | গ্রেড: *${grade}*\n— ${DB.settings.schoolName}`
+            : `📊 *Exam Result*\nStudent: *${s.name}*\nExam: ${exName} (${sub})\nMarks: *${m}/100* | Grade: *${grade}*\n— ${DB.settings.schoolName}`;
+          showWaPrompt(s.parentWhatsapp, `${s.name} (${grade})`, msg);
+        }
+      }
+      loadAll();
+    }
+
     async function addTeacher(e) { e.preventDefault(); await fetch('/api/teachers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: tName.value, subject: tSub.value, phone: tPhone.value }) }); e.target.reset(); loadAll(); }
-    async function addNotice(e) { e.preventDefault(); await fetch('/api/notices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: nTitle.value, body: nBody.value, broadcast: nBroadcast.checked }) }); e.target.reset(); showToast('📢 নোটিশ পাঠানো হয়েছে!'); loadAll(); }
+    async function addNotice(e) { e.preventDefault(); await fetch('/api/notices', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: nTitle.value, body: nBody.value, broadcast: nBroadcast.checked }) }); e.target.reset(); showToast('📢 নোটিশ প্রকাশ হয়েছে!'); loadAll(); }
     async function saveSettings() { await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ schoolName: setSchool.value, lateTime: setLate.value }) }); showToast('⚙️ সেভ হয়েছে!'); loadAll(); }
 
     function exportCSV() { const rows = [['ADM', 'Name', 'Class', 'Roll', 'NFC', 'WhatsApp']]; DB.students.forEach(s => rows.push([s.admNo, s.name, s.className, s.roll, s.nfcId, s.parentWhatsapp])); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' })); a.download = 'students.csv'; a.click(); }
